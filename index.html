@@ -232,16 +232,18 @@ h1, .en, .vien, .loi { transition: opacity .45s .7s, transform 1s .65s cubic-bez
 </script>
 
 <script>
-// Nhạc Tết: nổi lên lúc chạm mở bao (trình duyệt chỉ cho phát sau khi có người chạm). Muốn đổi bài thì thay file nhac.mp3.
-// Giai điệu soạn riêng cho trang này, dựng bằng bộ tiếng FluidR3 GM (giấy phép MIT).
+// Nhạc Tết: nổi lên lúc chạm mở bao (trình duyệt chỉ cho phát sau khi có người chạm). Mặc định là bài 1;
+// thêm ?nhac=2 hoặc ?nhac=3 vào cuối link để đổi bài. Bài 1 và 3 soạn riêng cho trang này, bài 2 là Auld Lang Syne (dân ca cổ,
+// hết bản quyền). Dựng bằng bộ tiếng FluidR3 GM (giấy phép MIT).
 {
+  const bai = { 2: 'nhac-2.mp3', 3: 'nhac-3.mp3' }[new URLSearchParams(location.search).get('nhac')] || 'nhac-1.mp3';
   const nhac = new Audio(), loa = document.getElementById('loa'); let muon = true, daChay = false; // muon: người xem còn muốn nghe
   nhac.loop = true;
-  const phat = () => { muon = true; if (!nhac.src) nhac.src = 'nhac.mp3'; nhac.play().then(() => { daChay = true; loa.hidden = false; }).catch(() => {}); };
+  const phat = () => { muon = true; if (!nhac.src) nhac.src = bai; nhac.play().then(() => { daChay = true; loa.hidden = false; }).catch(() => {}); };
   const veLoa = () => { loa.classList.toggle('im', nhac.paused); loa.setAttribute('aria-label', nhac.paused ? 'Bật nhạc · Music on' : 'Tắt nhạc · Music off'); };
   nhac.addEventListener('play', veLoa); nhac.addEventListener('pause', veLoa);
   // tải sẵn để chạm là có tiếng ngay
-  fetch('nhac.mp3').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (!nhac.src) nhac.src = URL.createObjectURL(b); setTimeout(() => { if (!daChay) { veLoa(); loa.hidden = false; } }, 5600); }).catch(() => {});
+  fetch(bai).then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (!nhac.src) nhac.src = URL.createObjectURL(b); setTimeout(() => { if (!daChay) { veLoa(); loa.hidden = false; } }, 5600); }).catch(() => {});
   const lanDau = e => { if (!daChay && !loa.contains(e.target)) phat(); };
   addEventListener('click', lanDau); addEventListener('touchend', lanDau);
   loa.addEventListener('click', () => { if (nhac.paused) phat(); else { muon = false; nhac.pause(); } });
