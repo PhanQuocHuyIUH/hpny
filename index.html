@@ -126,6 +126,11 @@ h1, .en, .vien, .loi { transition: opacity .45s .7s, transform 1s .65s cubic-bez
 @keyframes lac { 0%, 55%, 100% { transform: rotate(0); } 62% { transform: rotate(-3deg); } 70% { transform: rotate(3deg); } 78% { transform: rotate(-2deg); } 86% { transform: rotate(1.4deg); } }
 @keyframes tho { 50% { opacity: .6; } }
 @keyframes luot { from { transform: translateX(0) rotate(18deg); } 60%, to { transform: translateX(560%) rotate(18deg); } }
+/* Nút loa nhỏ ở góc: chỉ hiện khi có nhạc */
+#loa { position: fixed; z-index: 3; top: max(4px, env(safe-area-inset-top)); right: max(4px, env(safe-area-inset-right)); width: 46px; height: 46px; padding: 12px; border: 0; background: none; color: #fff6de; opacity: .75; cursor: pointer; }
+#loa[hidden] { display: none; }
+#loa svg { display: block; width: 22px; height: 22px; filter: drop-shadow(0 0 3px #03101b); }
+#loa.im .bat, #loa:not(.im) .tat { display: none; }
 @keyframes nhip { 50% { opacity: .78; } }
 
 @media (max-aspect-ratio: 100/203) { #bao { transform: translateY(calc(var(--k) * 80 - var(--d) * .3)) scale(.7); } }
@@ -216,12 +221,31 @@ h1, .en, .vien, .loi { transition: opacity .45s .7s, transform 1s .65s cubic-bez
   </button>
   <p id="moi">Chạm để mở · Tap to open</p>
 </main>
+<button id="loa" type="button" aria-label="Tắt nhạc · Music off" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6.500 9H3v6h3.500L11 19Z" fill="currentColor"/><path class="bat" d="M15 9a4.200 4.200 0 0 1 0 6M17.800 6.200a8.200 8.200 0 0 1 0 11.600"/><path class="tat" d="m15.500 9.500 5 5m0-5-5 5"/></svg></button>
 
 <script>
 // Chạm đâu cũng mở; không ai chạm thì 5 giây sau tự mở
 {
   const goc = document.documentElement, mo = () => { if (goc.className === 'cho') goc.className = 'mo'; };
   addEventListener('click', mo); addEventListener('touchend', mo); setTimeout(mo, 5000);
+}
+</script>
+
+<script>
+// Nhạc Tết: nổi lên lúc chạm mở bao (trình duyệt chỉ cho phát sau khi có người chạm). Muốn đổi bài thì thay file nhac.mp3.
+// Giai điệu soạn riêng cho trang này, dựng bằng bộ tiếng FluidR3 GM (giấy phép MIT).
+{
+  const nhac = new Audio(), loa = document.getElementById('loa'); let muon = true, daChay = false; // muon: người xem còn muốn nghe
+  nhac.loop = true;
+  const phat = () => { muon = true; if (!nhac.src) nhac.src = 'nhac.mp3'; nhac.play().then(() => { daChay = true; loa.hidden = false; }).catch(() => {}); };
+  const veLoa = () => { loa.classList.toggle('im', nhac.paused); loa.setAttribute('aria-label', nhac.paused ? 'Bật nhạc · Music on' : 'Tắt nhạc · Music off'); };
+  nhac.addEventListener('play', veLoa); nhac.addEventListener('pause', veLoa);
+  // tải sẵn để chạm là có tiếng ngay
+  fetch('nhac.mp3').then(r => r.ok ? r.blob() : Promise.reject()).then(b => { if (!nhac.src) nhac.src = URL.createObjectURL(b); setTimeout(() => { if (!daChay) { veLoa(); loa.hidden = false; } }, 5600); }).catch(() => {});
+  const lanDau = e => { if (!daChay && !loa.contains(e.target)) phat(); };
+  addEventListener('click', lanDau); addEventListener('touchend', lanDau);
+  loa.addEventListener('click', () => { if (nhac.paused) phat(); else { muon = false; nhac.pause(); } });
+  document.addEventListener('visibilitychange', () => { if (!daChay) return; if (document.hidden) nhac.pause(); else if (muon) phat(); }); // rời trang thì im
 }
 </script>
 
@@ -480,7 +504,7 @@ h1, .en, .vien, .loi { transition: opacity .45s .7s, transform 1s .65s cubic-bez
     let hen; addEventListener('resize', () => { clearTimeout(hen); hen = setTimeout(dung, 120); });
     let dau, truoc, luMo, buoc = 0, cham = 0, gio = 0, doi = 0, keDoi = Infinity;
     addEventListener('pointerdown', e => { // chạm lên trời: pháo hoa nổ ngay chỗ đó
-      if (buoc && qua.length < 18) ban(gio, e.clientX, Math.min(e.clientY, HZ - 30), coQua() * rnd(.2, .3), chon(KIEU), e.clientX, HZ, .4);
+      if (buoc && qua.length < 18 && !$('loa').contains(e.target)) ban(gio, e.clientX, Math.min(e.clientY, HZ - 30), coQua() * rnd(.2, .3), chon(KIEU), e.clientX, HZ, .4);
     });
     requestAnimationFrame(function khung(luc) {
       if (dau === undefined) dau = truoc = luc;
